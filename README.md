@@ -1,13 +1,14 @@
-# ESP32 七合一遊戲機
+# ESP32 八合一遊戲機
 
-使用 ESP32 NodeMCU-32S、MSP4031（ST7796S）4 吋 SPI 螢幕、三顆按鈕、類比搖桿與無源蜂鳴器。主程式開機後顯示選單，可選太空射擊、貪食蛇、單人對電腦乒乓球、打磚塊、2048、踩地雷或迷宮探險。遊戲採局部更新以減少閃爍，SPI 時鐘為 26 MHz。
+使用 ESP32 NodeMCU-32S、MSP4031（ST7796S）4 吋 SPI 螢幕、三顆按鈕、類比搖桿與無源蜂鳴器。主程式開機後顯示選單，可選太空射擊、貪食蛇、單人對電腦乒乓球、打磚塊、2048、踩地雷、迷宮探險或俄羅斯方塊。遊戲採局部更新以減少閃爍，SPI 時鐘為 26 MHz。
 
 ## 專案檔案
 
-- `esp32game.ino` 是遊戲選單與四款遊戲的 Arduino IDE 主程式，並載入 `games/puzzle2048.h` 、`games/minesweeper.h` 與 `games/maze.h`。
+- `esp32game.ino` 是遊戲選單與四款遊戲的 Arduino IDE 主程式，並載入 `games/puzzle2048.h` 、`games/minesweeper.h` 、`games/maze.h` 與 `games/blocks.h`。
 - `games/puzzle2048.h` 是第五款遊戲 2048 的程式，請保留在專案子資料夾中。
 - `games/minesweeper.h` 是第六款遊戲踩地雷的程式。
 - `games/maze.h` 是第七款遊戲迷宮探險的程式。
+- `games/blocks.h` 是第八款遊戲俄羅斯方塊的程式。
 - `space_shooter/space_shooter.ino` 和 `snake/snake.ino` 保留原本可獨立燒錄的版本。它們沒有共用選單。
 - `flash.bat` 會編譯並燒錄程式。預設會尋找 CH340、CP210x 等 USB 序列裝置，也可把連接埠當作參數傳入。
 - `find-port.ps1` 是批次檔使用的 Windows 序列埠偵測程式。
@@ -130,13 +131,19 @@ GPIO32 與 GPIO17 保留給 OLED I²C 使用，目前遊戲程式不會初始化
 - 綠色 B 顯示通往出口的下一格黃色提示，每局可使用三次，移動後提示消失。牆壁不能穿越，每次開始都會生成新迷宮。
 - 短按藍色 C 或按搖桿可暫停／繼續，長按藍色 C 返回選單。抵達出口後按紅 A 可產生新迷宮。
 
+### 俄羅斯方塊
+
+- 在選單選擇 `BLOCK STACK`，搖桿左右移動方塊，紅色 A 旋轉。按住綠色 B 或向下推搖桿可加快下落。
+- 填滿一整排即可消除並得分，累積消除的排數會加快下落速度。方塊堆到頂端時遊戲結束。
+- 短按藍色 C 或按搖桿可暫停／繼續，長按藍色 C 返回選單。結束後按紅 A 可重玩。
+
 ## 編譯與燒錄
 
 ### 使用自動燒錄批次檔
 
 1. 用 USB 線連接 NodeMCU-32S，確認已安裝板子的 CH340 或 CP210x 序列驅動。
 2. 關閉 Arduino IDE 的序列監控視窗，避免它佔用 COM 埠。
-3. 在 `esp32game` 資料夾雙擊 `flash.bat`，即可編譯並燒錄含七款遊戲的選單版。
+3. 在 `esp32game` 資料夾雙擊 `flash.bat`，即可編譯並燒錄含八款遊戲的選單版。
 4. 可指定連接埠，例如 `flash.bat COM3` 或 `flash.bat arcade COM3`。若要燒錄舊版單一遊戲，可使用 `flash.bat space COM3` 或 `flash.bat snake COM3`。每次燒錄會取代 ESP32 上目前的程式。
 
 若自動燒錄停在連線階段，按住 ESP32 板上的 BOOT 鍵，等開始寫入後放開。燒錄完成後按一下 EN/RESET 或重新上電。

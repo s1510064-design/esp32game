@@ -42,11 +42,13 @@ static void runArcadeSelfTests() {
   updateArcadeMenu(2000, -1.0f, false);
   arcadeCheck(selectedGame == 6, "menu reaches maze");
   updateArcadeMenu(2200, -1.0f, false);
+  arcadeCheck(selectedGame == 7, "menu reaches block stack");
+  updateArcadeMenu(2400, -1.0f, false);
   arcadeCheck(selectedGame == 0, "menu wraps down");
-  updateArcadeMenu(2400, 1.0f, false);
-  arcadeCheck(selectedGame == 6, "menu wraps up");
-  updateArcadeMenu(2500, 0.0f, true);
-  arcadeCheck(appMode == APP_MAZE, "menu A enters selected game");
+  updateArcadeMenu(2600, 1.0f, false);
+  arcadeCheck(selectedGame == 7, "menu wraps up");
+  updateArcadeMenu(2700, 0.0f, true);
+  arcadeCheck(appMode == APP_BLOCKS, "menu A enters selected game");
   returnToGameMenu();
   arcadeCheck(appMode == APP_MENU, "return restores menu");
 
@@ -417,6 +419,68 @@ static void runArcadeSelfTests() {
   arcadeCheck(!mazePaused, "maze resumes");
   returnToGameMenu();
   arcadeCheck(appMode == APP_MENU, "maze returns to menu");
+
+  selectedGame = 7;
+  enterSelectedGame();
+  arcadeCheck(appMode == APP_BLOCKS && blockScore == 0 && blockLines == 0 &&
+                  !blockOver && blockFits(blockType, blockRotation, blockX, blockY),
+              "blocks starts with a valid piece");
+  bool shapesValid = true;
+  for (int type = 0; type < 7; ++type) {
+    for (int rotation = 0; rotation < 4; ++rotation) {
+      int squares = 0;
+      for (int row = 0; row < 4; ++row)
+        for (int col = 0; col < 4; ++col)
+          if (blockSquare(type, rotation, col, row)) ++squares;
+      if (squares != 4) shapesValid = false;
+    }
+  }
+  arcadeCheck(shapesValid, "blocks seven shapes have four squares in every rotation");
+  blockBagIndex = 7;
+  bool seen[7] = {false, false, false, false, false, false, false};
+  bool bagValid = true;
+  for (int i = 0; i < 7; ++i) {
+    uint8_t type = blockRandomPiece();
+    if (type >= 7 || seen[type]) bagValid = false;
+    else seen[type] = true;
+  }
+  arcadeCheck(bagValid, "blocks seven piece bag has no duplicates");
+  memset(blockBoard, 0, sizeof(blockBoard));
+  blockType = 1; blockRotation = 0; blockX = -1; blockY = 0;
+  arcadeCheck(blockFits(blockType, 0, blockX, blockY) && !blockMove(-1, 0),
+              "blocks cannot move through side wall");
+  blockX = 3; blockY = 18; blockRotation = 0; blockNext = 0;
+  blockFall();
+  arcadeCheck(blockBoard[18][4] == 2 && blockBoard[18][5] == 2 &&
+                  blockBoard[19][4] == 2 && blockBoard[19][5] == 2 &&
+                  blockType == 0 && !blockOver,
+              "blocks falling piece locks and next piece spawns");
+  memset(blockBoard, 0, sizeof(blockBoard));
+  for (int c = 0; c < BLOCK_COLS; ++c) {
+    blockBoard[18][c] = 1; blockBoard[19][c] = 1;
+  }
+  blockBoard[17][3] = 4; blockLines = 0; blockScore = 0;
+  arcadeCheck(blockClearLines() == 2 && blockBoard[19][3] == 4 &&
+                  blockLines == 2 && blockScore == 300,
+              "blocks clears adjacent lines and updates score");
+  memset(blockBoard, 0, sizeof(blockBoard));
+  blockType = 2; blockRotation = 0; blockX = 3; blockY = 1;
+  arcadeCheck(blockRotate() && blockRotation == 1 && blockFits(blockType, blockRotation, blockX, blockY),
+              "blocks rotates without collision");
+  memset(blockBoard, 1, sizeof(blockBoard));
+  blockNext = 1; blockOver = false;
+  blockSpawn();
+  arcadeCheck(blockOver, "blocks detects blocked spawn game over");
+  updateBlocks(1000, true, false, false);
+  arcadeCheck(!blockOver && blockLines == 0 && blockScore == 0, "blocks A restarts after game over");
+  updateBlocks(1100, false, true, false);
+  int beforeY = blockY;
+  blockFall();
+  arcadeCheck(blockPaused && blockY == beforeY, "blocks pause stops falling");
+  updateBlocks(1200, false, true, false);
+  arcadeCheck(!blockPaused && blockLastFallAt == 1200, "blocks resumes without immediate drop");
+  returnToGameMenu();
+  arcadeCheck(appMode == APP_MENU, "blocks returns to menu");
 
   Serial.printf("TEST END failures=%d\n", arcadeTestFailures);
   appMode = APP_MENU;

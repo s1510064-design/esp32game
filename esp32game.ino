@@ -137,7 +137,7 @@ class DebouncedButton {
 };
 
 enum GameState : uint8_t { STATE_TITLE, STATE_PLAYING, STATE_PAUSED, STATE_GAME_OVER };
-enum AppMode : uint8_t { APP_MENU, APP_SPACE, APP_SNAKE, APP_PONG, APP_BREAKOUT, APP_2048, APP_MINES, APP_MAZE };
+enum AppMode : uint8_t { APP_MENU, APP_SPACE, APP_SNAKE, APP_PONG, APP_BREAKOUT, APP_2048, APP_MINES, APP_MAZE, APP_BLOCKS };
 
 DebouncedButton buttonFire(PIN_BUTTON_A);
 DebouncedButton buttonBomb(PIN_BUTTON_B);
@@ -206,18 +206,19 @@ static void drawGameMenu() {
   display->setCursor(147, 61);
   display->print("MOVE STICK TO SELECT");
 
-  const char *names[7] = {"SPACE SHOOTER", "SNAKE", "PONG", "BREAKOUT", "2048", "MINESWEEPER", "MAZE RUNNER"};
-  for (uint8_t i = 0; i < 7; ++i) {
-    int16_t y = 79 + i * 25;
+  const char *names[8] = {"SPACE SHOOTER", "SNAKE", "PONG", "BREAKOUT", "2048", "MINESWEEPER", "MAZE RUNNER", "BLOCK STACK"};
+  for (uint8_t i = 0; i < 8; ++i) {
+    int16_t x = i < 4 ? 10 : 245;
+    int16_t y = 93 + (i % 4) * 37;
     uint16_t color = i == selectedGame ? COLOR_CYAN : COLOR_DIM;
     if (i == selectedGame) {
-      display->fillRoundRect(122, y - 6, 236, 24, 5, COLOR_PANEL);
-      display->drawRoundRect(122, y - 6, 236, 24, 5, COLOR_CYAN);
-      display->fillTriangle(138, y + 3, 130, y + 8, 138, y + 13, COLOR_YELLOW);
+      display->fillRoundRect(x, y - 6, 225, 30, 5, COLOR_PANEL);
+      display->drawRoundRect(x, y - 6, 225, 30, 5, COLOR_CYAN);
+      display->fillTriangle(x + 17, y + 3, x + 9, y + 8, x + 17, y + 13, COLOR_YELLOW);
     }
     display->setTextColor(color, i == selectedGame ? COLOR_PANEL : COLOR_BG);
     display->setTextSize(2);
-    display->setCursor(155, y + 2);
+    display->setCursor(x + 27, y + 2);
     display->print(names[i]);
   }
   display->setTextSize(1);
@@ -1555,6 +1556,7 @@ static void updateBreakout(uint32_t now, bool firePressed, bool startPressed, bo
 #include "games/puzzle2048.h"
 #include "games/minesweeper.h"
 #include "games/maze.h"
+#include "games/blocks.h"
 
 static void enterSelectedGame() {
   if (selectedGame == 0) {
@@ -1581,10 +1583,14 @@ static void enterSelectedGame() {
     appMode = APP_MINES;
     mineStartGame();
     Serial.println("MODE MINESWEEPER");
-  } else {
+  } else if (selectedGame == 6) {
     appMode = APP_MAZE;
     mazeStartGame();
     Serial.println("MODE MAZE");
+  } else {
+    appMode = APP_BLOCKS;
+    blockStartGame(millis());
+    Serial.println("MODE BLOCKS");
   }
 }
 
@@ -1599,7 +1605,7 @@ static void returnToGameMenu() {
 
 static void updateArcadeMenu(uint32_t now, float yAxis, bool firePressed) {
   if (fabsf(yAxis) > 0.62f && now - lastMenuMoveAt >= 190) {
-    selectedGame = (selectedGame + (yAxis > 0 ? 6 : 1)) % 7;
+    selectedGame = (selectedGame + (yAxis > 0 ? 7 : 1)) % 8;
     lastMenuMoveAt = now;
     menuDirty = true;
   }
@@ -1661,6 +1667,9 @@ void loop() {
         break;
       case APP_MAZE:
         updateMaze(firePressed, bombPressed, startPressed, stickPressed);
+        break;
+      case APP_BLOCKS:
+        updateBlocks(now, firePressed, startPressed, stickPressed);
         break;
       default: break;
     }
